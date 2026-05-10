@@ -254,57 +254,31 @@ function AdminPage() {
   );
 
   const BarChart = ({ data, title, xKey, yKey, color = "var(--primary-color)" }) => {
-    const maxValue = Math.max(...data.map((item) => item[yKey]));
-
+    const maxValue = Math.max(...data.map((item) => item[yKey]), 1);
+    const CHART_COLORS = ["#c8602a","#e8a07a","#4a6741","#8b3a1a","#d4875a","#6b8f5e","#f0c8a0","#2d5a27"];
     return (
       <div className="glass-panel" style={{ padding: '1.5rem' }}>
         <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>{title}</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {data.map((item, index) => (
-            <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ width: '120px', fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {item[xKey]}
-              </div>
-              <div style={{ flex: 1, backgroundColor: 'var(--border-light)', borderRadius: '9999px', height: '12px', overflow: 'hidden' }}>
-                <div
-                  style={{
-                    height: '100%',
-                    backgroundColor: color,
-                    width: `${(item[yKey] / maxValue) * 100}%`,
-                    transition: 'width 1s ease-out'
-                  }}
-                ></div>
-              </div>
-              <div style={{ width: '40px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'right' }}>
-                {item[yKey]}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const PieChart = ({ data, title }) => {
-    const total = data.reduce((sum, item) => sum + item.count, 0);
-    const colors = ["var(--primary-color)", "var(--secondary-color)", "#3b82f6", "#06b6d4", "#10b981"];
-
-    return (
-      <div className="glass-panel" style={{ padding: '1.5rem' }}>
-        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>{title}</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           {data.map((item, index) => {
-            const percentage = ((item.count / total) * 100).toFixed(1);
+            const pct = Math.max((item[yKey] / maxValue) * 100, 2);
+            const barColor = CHART_COLORS[index % CHART_COLORS.length];
             return (
-              <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border-light)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div
-                    style={{ width: '12px', height: '12px', borderRadius: '4px', backgroundColor: colors[index % colors.length] }}
-                  ></div>
-                  <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: 500 }}>{item._id}</span>
+              <div key={index}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' }}>
+                    {item[xKey]}
+                  </span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: barColor }}>{item[yKey]}</span>
                 </div>
-                <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {item.count} ({percentage}%)
+                <div style={{ height: '10px', background: 'var(--border-light)', borderRadius: '99px', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${pct}%`,
+                    background: `linear-gradient(90deg, ${barColor}cc, ${barColor})`,
+                    borderRadius: '99px',
+                    transition: 'width 1.2s cubic-bezier(0.22,1,0.36,1)',
+                  }} />
                 </div>
               </div>
             );
@@ -313,6 +287,111 @@ function AdminPage() {
       </div>
     );
   };
+
+  const DonutChart = ({ data, title, valueKey = "count", labelKey = "_id" }) => {
+    const CHART_COLORS = ["#c8602a","#4a6741","#e8a07a","#8b3a1a","#d4875a","#6b8f5e","#2d5a27","#f0c8a0"];
+    const total = data.reduce((s, d) => s + (d[valueKey] || 0), 0) || 1;
+    const SIZE = 180;
+    const R = 72;
+    const CX = SIZE / 2;
+    const CY = SIZE / 2;
+
+    // Build SVG arc segments
+    let cumulativeAngle = -Math.PI / 2; // start at top
+    const segments = data.map((item, i) => {
+      const fraction = (item[valueKey] || 0) / total;
+      const angle = fraction * 2 * Math.PI;
+      const x1 = CX + R * Math.cos(cumulativeAngle);
+      const y1 = CY + R * Math.sin(cumulativeAngle);
+      cumulativeAngle += angle;
+      const x2 = CX + R * Math.cos(cumulativeAngle);
+      const y2 = CY + R * Math.sin(cumulativeAngle);
+      const largeArc = angle > Math.PI ? 1 : 0;
+      return {
+        d: fraction > 0.001
+          ? `M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 ${largeArc} 1 ${x2} ${y2} Z`
+          : null,
+        color: CHART_COLORS[i % CHART_COLORS.length],
+        label: item[labelKey],
+        count: item[valueKey] || 0,
+        pct: (fraction * 100).toFixed(1),
+      };
+    });
+
+    return (
+      <div className="glass-panel" style={{ padding: '1.5rem' }}>
+        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.25rem' }}>{title}</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
+          {/* SVG Donut */}
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ filter: 'drop-shadow(0 4px 12px rgba(26,20,16,0.12))' }}>
+              {segments.map((seg, i) =>
+                seg.d ? (
+                  <path
+                    key={i}
+                    d={seg.d}
+                    fill={seg.color}
+                    stroke="var(--white)"
+                    strokeWidth="2"
+                    style={{ transition: 'opacity 0.2s' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.85'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
+                  >
+                    <title>{seg.label}: {seg.count} ({seg.pct}%)</title>
+                  </path>
+                ) : null
+              )}
+              {/* Inner white circle for donut effect */}
+              <circle cx={CX} cy={CY} r={R * 0.55} fill="var(--white)" />
+              {/* Center label */}
+              <text x={CX} y={CY - 6} textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)" fontFamily="Playfair Display, serif">{total}</text>
+              <text x={CX} y={CY + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--ink-light)" fontFamily="DM Sans, sans-serif" textTransform="uppercase" letterSpacing="1">TOTAL</text>
+            </svg>
+          </div>
+
+          {/* Legend */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.6rem', minWidth: '140px' }}>
+            {segments.map((seg, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                  <div style={{ width: '10px', height: '10px', borderRadius: '3px', background: seg.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{seg.label}</span>
+                </div>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: seg.color, flexShrink: 0 }}>{seg.pct}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Thin SVG sparkline for trends
+  const SparkLine = ({ data, valueKey = "count", color = "#c8602a" }) => {
+    if (!data || data.length < 2) return null;
+    const vals = data.map(d => d[valueKey]);
+    const min = Math.min(...vals);
+    const max = Math.max(...vals) || 1;
+    const W = 260, H = 60;
+    const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * W},${H - ((v - min) / (max - min || 1)) * (H - 8) - 4}`).join(" ");
+    return (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="spkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polyline points={pts} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        {vals.map((v, i) => {
+          const x = (i / (vals.length - 1)) * W;
+          const y = H - ((v - min) / (max - min || 1)) * (H - 8) - 4;
+          return <circle key={i} cx={x} cy={y} r="3.5" fill={color} stroke="white" strokeWidth="1.5" />;
+        })}
+      </svg>
+    );
+  };
+
 
   if (loading) {
     return (
@@ -433,9 +512,11 @@ function AdminPage() {
 
             {/* Charts Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
-              <PieChart
+              <DonutChart
                 data={analytics.groupSizes}
                 title="Group Size Distribution"
+                valueKey="count"
+                labelKey="_id"
               />
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>
@@ -773,16 +854,20 @@ function AdminPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
               {/* User Registration Trends */}
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>
-                  User Registration Trends
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                  User Registrations
                 </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)', marginBottom: '1.25rem', fontWeight: 500 }}>Monthly trend</p>
+                <div style={{ marginBottom: '1.5rem', overflowX: 'auto' }}>
+                  <SparkLine data={analytics.trends.userRegistrations} valueKey="count" color="#3b82f6" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                   {analytics.trends.userRegistrations.map((trend, index) => (
-                    <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
-                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                        {new Date(trend._id.year, trend._id.month - 1).toLocaleDateString("en-US", { year: "numeric", month: "long" })}
+                    <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.6rem', borderBottom: '1px solid var(--border-light)' }}>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                        {new Date(trend._id.year, trend._id.month - 1).toLocaleDateString("en-US", { year: "numeric", month: "short" })}
                       </span>
-                      <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#3b82f6' }}>
                         {trend.count} users
                       </span>
                     </div>
@@ -792,20 +877,24 @@ function AdminPage() {
 
               {/* Trip Creation Trends */}
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>
-                  Trip Creation Trends
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                  Trip Creations
                 </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)', marginBottom: '1.25rem', fontWeight: 500 }}>Monthly trend</p>
+                <div style={{ marginBottom: '1.5rem', overflowX: 'auto' }}>
+                  <SparkLine data={analytics.trends.tripCreations} valueKey="count" color="#c8602a" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                   {analytics.trends.tripCreations.map((trend, index) => (
-                    <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
-                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                        {new Date(trend._id.year, trend._id.month - 1).toLocaleDateString("en-US", { year: "numeric", month: "long" })}
+                    <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.6rem', borderBottom: '1px solid var(--border-light)' }}>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                        {new Date(trend._id.year, trend._id.month - 1).toLocaleDateString("en-US", { year: "numeric", month: "short" })}
                       </span>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>
+                        <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#c8602a', display: 'block' }}>
                           {trend.count} trips
                         </span>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', fontWeight: 500 }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', fontWeight: 500 }}>
                           {trend.totalPeople} people
                         </span>
                       </div>

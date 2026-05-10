@@ -3,6 +3,7 @@ import Navbar from "../components/Navbar";
 
 const COMMUNITY_API_URL = "http://localhost:3000/api/community";
 const TRIP_API_URL = "http://localhost:3000/api/trip";
+const SUGGESTED_API_URL = "http://localhost:3000/api/suggested-place";
 
 const Community = () => {
   const [messages, setMessages] = useState([]);
@@ -13,10 +14,18 @@ const Community = () => {
   const [selectedTripId, setSelectedTripId] = useState("");
   const [posting, setPosting] = useState(false);
   const [expandedCard, setExpandedCard] = useState(null);
+  const [placeImages, setPlaceImages] = useState([]);
 
   useEffect(() => {
     fetchCommunityMessages();
     fetchUserTrips();
+    fetch(SUGGESTED_API_URL)
+      .then((r) => r.json())
+      .then((d) => {
+        const imgs = (d.places || []).flatMap((p) => p.images || []).filter(Boolean);
+        setPlaceImages(imgs);
+      })
+      .catch(() => {});
   }, []);
 
   const fetchCommunityMessages = async () => {
@@ -99,6 +108,9 @@ const Community = () => {
     'linear-gradient(135deg, #FAD961 0%, #F76B1C 100%)',
     'linear-gradient(135deg, #43E97B 0%, #38F9D7 100%)',
   ];
+
+  // Pick a destination image by index (cycles through available images)
+  const getCardImage = (idx) => placeImages.length > 0 ? placeImages[idx % placeImages.length] : null;
 
   return (
     <div style={{ backgroundColor: 'var(--bg-primary)', minHeight: '100vh', paddingBottom: '5rem' }}>
@@ -186,14 +198,21 @@ const Community = () => {
                     flexDirection: 'column'
                   }}
                 >
-                  {/* Card Header with Pattern */}
-                  <div style={{ height: '140px', background: avatarBg, position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', inset: 0, opacity: 0.1, backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
-                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1.5rem 1.25rem', background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%)' }}>
-                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
+                  {/* Card Header with destination photo */}
+                  <div style={{ height: '140px', position: 'relative', overflow: 'hidden', background: avatarBg }}>
+                    {getCardImage(idx) && (
+                      <img
+                        src={getCardImage(idx)}
+                        alt={message.trip?.placeName}
+                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
+                      />
+                    )}
+                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.18) 100%)' }} />
+                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1.25rem' }}>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white', marginBottom: '0.2rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 2px 6px rgba(0,0,0,0.4)' }}>
                         {message.trip?.placeName}
                       </h3>
-                      <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.875rem', fontWeight: 500 }}>
+                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', fontWeight: 500 }}>
                         {getDaysDifference(message.trip?.startDate, message.trip?.endDate)} days trip
                       </p>
                     </div>
@@ -289,12 +308,19 @@ const Community = () => {
                       style={{ width: '100%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', padding: 0, transform: 'scale(1)', animation: 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* Modal Header */}
-                      <div style={{ background: avatarBg, position: 'relative', padding: '2.5rem 2rem' }}>
-                         <div style={{ position: 'absolute', inset: 0, opacity: 0.15, backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
+                      {/* Modal Header with destination photo */}
+                      <div style={{ position: 'relative', minHeight: '160px', overflow: 'hidden', background: avatarBg }}>
+                        {getCardImage(idx) && (
+                          <img
+                            src={getCardImage(idx)}
+                            alt={message.trip?.placeName}
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
+                          />
+                        )}
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg, rgba(26,20,16,0.55) 0%, rgba(26,20,16,0.75) 100%)' }} />
+                        <div style={{ position: 'relative', zIndex: 1, padding: '2.5rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <div style={{ flex: 1 }}>
-                            <h2 style={{ fontSize: '2rem', fontWeight: 800, color: 'white', marginBottom: '0.5rem', textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>
+                            <h2 style={{ fontSize: '2rem', fontWeight: 800, color: 'white', marginBottom: '0.5rem', textShadow: '0 2px 8px rgba(0,0,0,0.4)' }}>
                               {message.trip?.placeName}
                             </h2>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'rgba(255,255,255,0.9)', fontWeight: 500 }}>
@@ -308,7 +334,7 @@ const Community = () => {
                           </div>
                           <button
                             onClick={() => setExpandedCard(null)}
-                            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', width: '40px', height: '40px', borderRadius: '50%', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.2s', marginLeft: '1rem' }}
+                            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', width: '40px', height: '40px', borderRadius: '50%', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.2s', marginLeft: '1rem', flexShrink: 0 }}
                             onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.3)'}
                             onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
                           >

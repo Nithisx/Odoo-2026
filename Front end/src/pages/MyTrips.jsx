@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 
 const API_BASE_URL = "http://localhost:3000/api/trip";
+const SUGGESTED_API_URL = "http://localhost:3000/api/suggested-place";
+
 
 const MyTrips = () => {
   const navigate = useNavigate();
@@ -19,8 +21,21 @@ const MyTrips = () => {
   });
   const [showFilters, setShowFilters] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const [placeImages, setPlaceImages] = useState([]);
+
 
   const handleTripClick = (tripId) => navigate(`/itinerary/${tripId}`);
+
+  // Fetch place images for card banners
+  useEffect(() => {
+    fetch(SUGGESTED_API_URL)
+      .then((r) => r.json())
+      .then((d) => {
+        const imgs = (d.places || []).flatMap((p) => p.images || []).filter(Boolean);
+        setPlaceImages(imgs);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchTrips = async () => {
     setLoading(true);
@@ -275,12 +290,22 @@ const MyTrips = () => {
                       cursor: "pointer",
                     }}
                   >
-                    {/* Card top gradient */}
-                    <div style={{ height: "90px", background: ta.gradient, position: "relative", display: "flex", alignItems: "flex-start", justifyContent: "flex-end", padding: "0.875rem" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", background: sc.bg, color: sc.color, padding: "0.3rem 0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                        {sc.dot && <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: sc.color, animation: "pulse 2s infinite", display: "inline-block" }} />}
-                        {sc.label}
-                      </span>
+                    {/* Card top: real destination photo */}
+                    <div style={{ height: "110px", position: "relative", overflow: "hidden", background: ta.gradient }}>
+                      {placeImages.length > 0 && (
+                        <img
+                          src={placeImages[trips.indexOf(trip) % placeImages.length]}
+                          alt={trip.placeName}
+                          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", transition: "transform 0.5s ease" }}
+                        />
+                      )}
+                      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(26,20,16,0.18) 0%, rgba(26,20,16,0.52) 100%)" }} />
+                      <div style={{ position: "absolute", top: "0.875rem", right: "0.875rem" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", background: sc.bg, color: sc.color, padding: "0.3rem 0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                          {sc.dot && <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: sc.color, animation: "pulse 2s infinite", display: "inline-block" }} />}
+                          {sc.label}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Card body */}
